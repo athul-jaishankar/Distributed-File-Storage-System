@@ -1,0 +1,10 @@
+{
+  "ring_version": "v1",
+  "replication_factor": 3,
+  "virtual_nodes": 64,
+  "nodes": [
+    {"id": "A", "endpoint": "10.0.1.11:50051"},
+    {"id": "B", "endpoint": "10.0.1.12:50051"},
+    {"id": "C", "endpoint": "10.0.1.13:50051"}
+  ]
+}

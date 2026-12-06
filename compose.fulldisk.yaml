@@ -1,0 +1,11 @@
+# Override used by acceptance test T13 (full disk). Replaces node-a's data
+# volume with a tiny 8 MiB tmpfs so uploads larger than that fail with
+# RESOURCE_EXHAUSTED. Restore with: docker compose up -d node-a
+services:
+  node-a:
+    volumes:
+      - type: tmpfs
+        target: /data
+        tmpfs:
+          size: 8388608
+          mode: 01777

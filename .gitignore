@@ -1,0 +1,4 @@
+build/
+work/
+test-results/
+__pycache__/

@@ -1,0 +1,52 @@
+// Wire contract for the distributed file storage service.
+// Generated code (.pb.cc/.pb.h, .grpc.pb.cc/.grpc.pb.h) is produced by CMake
+// at build time into build/generated/. Never edit generated files.
+syntax = "proto3";
+
+package dfs;
+
+message FileMeta {
+  string key = 1;           // logical key (UTF-8, <= 512 bytes)
+  uint64 size = 2;          // total bytes in the file
+  string sha256 = 3;        // 64 lowercase hex chars over the full contents
+  string ring_version = 4;  // must match the receiver's ring version
+}
+
+// Stream grammar: exactly one `meta` first, then zero or more non-empty
+// `data` chunks of at most max_chunk_bytes (64 KiB by default).
+message FileChunk {
+  oneof payload {
+    FileMeta meta = 1;
+    bytes data = 2;
+  }
+}
+
+message KeyRequest {
+  string key = 1;
+  string ring_version = 2;
+}
+
+message WriteReply {
+  string sha256 = 1;
+  repeated string stored_node_ids = 2;
+}
+
+message HealthRequest {}
+
+message HealthReply {
+  string node_id = 1;
+  string ring_version = 2;
+}
+
+service FileStorage {
+  // Client -> primary. OK only after all three owners stored the bytes.
+  rpc Upload(stream FileChunk) returns (WriteReply);
+  // Primary -> replica. Persists locally only; never forwards.
+  rpc Replicate(stream FileChunk) returns (WriteReply);
+  // Streams metadata then bytes of a locally stored object.
+  rpc Download(KeyRequest) returns (stream FileChunk);
+  // Verified local metadata, or NOT_FOUND.
+  rpc Stat(KeyRequest) returns (FileMeta);
+  // Service reachability (not proof that every stored file is healthy).
+  rpc Health(HealthRequest) returns (HealthReply);
+}

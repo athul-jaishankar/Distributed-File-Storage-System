@@ -1,0 +1,61 @@
+# Local three-node cluster.
+#   docker compose up --build -d
+#   docker compose logs -f
+#   docker compose stop node-a && docker compose start node-a
+#   docker compose down            # keeps data (named volumes)
+#   docker compose down -v         # DELETES data - never during persistence tests
+#
+# Each node listens on 50051 inside the Compose network (peers use
+# node-a:50051 etc., see config/cluster.container.json) and is published on
+# host ports 50051-50053 (see config/cluster.host.json).
+
+name: dfs
+
+x-node: &node
+  build: .
+  image: dfs-node:local
+  restart: "no"
+  stop_grace_period: 10s
+  environment:
+    DFS_CONFIG: /etc/dfs/cluster.json
+    DFS_DATA_DIR: /data
+    DFS_LISTEN: 0.0.0.0:50051
+
+services:
+  node-a:
+    <<: *node
+    command: ["--node-id", "A"]
+    ports: ["50051:50051"]
+    volumes:
+      - node-a-data:/data
+
+  node-b:
+    <<: *node
+    command: ["--node-id", "B"]
+    ports: ["50052:50051"]
+    volumes:
+      - node-b-data:/data
+
+  node-c:
+    <<: *node
+    command: ["--node-id", "C"]
+    ports: ["50053:50051"]
+    volumes:
+      - node-c-data:/data
+
+  # Optional: run the CLI inside the Compose network without installing gRPC
+  # on the host. Files are exchanged through ./work (mounted at /work).
+  #   docker compose run --rm --user "$(id -u):$(id -g)" client health --config /etc/dfs/cluster.json
+  client:
+    image: dfs-node:local
+    profiles: ["tools"]
+    pull_policy: never
+    entrypoint: ["file-client"]
+    working_dir: /work
+    volumes:
+      - ./work:/work
+
+volumes:
+  node-a-data:
+  node-b-data:
+  node-c-data:

@@ -1,0 +1,21 @@
+# One storage node per EC2 instance. On each instance:
+#   NODE_ID=A docker compose -f compose.node.yaml up -d
+# Data lives on the attached EBS volume mounted at /mnt/dfs-data, so it
+# survives container replacement.
+name: dfs-node
+
+services:
+  node:
+    image: ${DFS_IMAGE:-dfs-node:local}
+    restart: unless-stopped
+    command: ["--node-id", "${NODE_ID:?set NODE_ID to A, B or C}"]
+    environment:
+      DFS_CONFIG: /etc/dfs/cluster.json
+      DFS_DATA_DIR: /data
+      DFS_LISTEN: 0.0.0.0:50051
+    ports:
+      # Bind to the instance's private address only (set PRIVATE_IP).
+      - "${PRIVATE_IP:?set PRIVATE_IP}:50051:50051"
+    volumes:
+      - /mnt/dfs-data:/data
+      - ./cluster.aws.json:/etc/dfs/cluster.json:ro
